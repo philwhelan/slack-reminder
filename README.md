@@ -43,10 +43,17 @@ pip install -r requirements.txt
 
 ### Usage
 
-Run the application:
-```bash
-python slack_reminder.py
-```
+1.  **Create an `.env` file** in the root of the project with the following content:
+
+    ```
+    SLACK_WEBHOOK_URL=your_slack_webhook_url_here
+    ```
+
+2.  **Run the application directly:**
+
+    ```bash
+    python slack_reminder.py
+    ```
 
 The application will:
 - Start the scheduler
@@ -106,26 +113,73 @@ flake8 slack_reminder.py
 5. Ensure all tests pass
 6. Submit a pull request
 
-## Deployment
+## Deployment with Podman
 
-### Docker
+This application is designed to be run as a container using Podman.
 
-Build and run with Docker:
+### Building and Running the Container
 
-```bash
-docker build -t slack-reminder .
-docker run -d --name slack-reminder slack-reminder
-```
+A helper script `run_in_podman.sh` is provided to simplify the process.
 
-### Systemd Service
+1.  **Make the script executable:**
 
-Create a systemd service for automatic startup:
+    ```bash
+    chmod +x run_in_podman.sh
+    ```
 
-```bash
-sudo cp slack-reminder.service /etc/systemd/system/
-sudo systemctl enable slack-reminder
-sudo systemctl start slack-reminder
-```
+2.  **Run the script:**
+
+    ```bash
+    ./run_in_podman.sh
+    ```
+
+    The script will:
+    -   Prompt for your Slack Webhook URL.
+    -   Build the Podman image named `slack-reminder`.
+    -   Run the container in detached mode with the name `slack-reminder-container`.
+    -   Mount a local `./data` directory to `/app/data` inside the container for data persistence.
+    -   Set the container to always restart, ensuring it runs continuously.
+
+### Managing the Container
+
+-   **View logs:**
+    ```bash
+    podman logs -f slack-reminder-container
+    ```
+-   **Stop the container:**
+    ```bash
+    podman stop slack-reminder-container
+    ```
+-   **Start the container:**
+    ```bash
+    podman start slack-reminder-container
+    ```
+
+### Running as a systemd Service (for Production)
+
+For production environments, it's recommended to run the container as a `systemd` service to ensure it starts on boot and is managed by the system.
+
+1.  **Create an `.env` file** in the project root (`/Users/philwhelan/development/slack_tools/slack-reminder/.env`) with your Slack webhook URL:
+    ```
+    SLACK_WEBHOOK_URL=your_slack_webhook_url_here
+    ```
+
+2.  **Link the service file** to your systemd user directory:
+    ```bash
+    mkdir -p ~/.config/systemd/user
+    ln -s /Users/philwhelan/development/slack_tools/slack-reminder/slack-reminder.service ~/.config/systemd/user/slack-reminder.service
+    ```
+
+3.  **Reload the systemd daemon, enable, and start the service:**
+    ```bash
+    systemctl --user daemon-reload
+    systemctl --user enable --now slack-reminder.service
+    ```
+
+4.  **Check the status of the service:**
+    ```bash
+    systemctl --user status slack-reminder.service
+    ```
 
 ## Troubleshooting
 

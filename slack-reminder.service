@@ -1,0 +1,15 @@
+[Unit]
+Description=Slack Reminder Podman Container
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=<user>
+Group=<user>
+Restart=always
+ExecStartPre=-/usr/bin/podman rm -f slack-reminder-container
+ExecStart=/usr/bin/podman run --name slack-reminder-container -v %h/development/slack_tools/slack-reminder/data:/app/data --env-file %h/development/slack_tools/slack-reminder/.env slack-reminder
+ExecStop=/usr/bin/podman stop -t 10 slack-reminder-container
+
+[Install]
+WantedBy=multi-user.target
