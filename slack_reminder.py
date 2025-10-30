@@ -2,20 +2,27 @@ import schedule
 import time
 import requests
 import json
+import os
 import datetime
 from pathlib import Path
 import logging
 
 # Configuration
-WEBHOOK_URL = "" 
+SLACK_WEBHOOK_URL = os.environ.get("SLACK_WEBHOOK_URL")
 
 TEAM_MEMBERS = [
-    "<@UABCD>",
-    "<@UEFGH>"
+    "@mackenzie.stewart",
+    "@md.islam",
+    "@shweta.arshad",
+    "@phil.whelan",
+    "@rishaad.quaiser",
+    "@timur.malikin",
+    "@lilia.dahamna",
+    "@ebuka.beluolisa"
 ]
 
 # File to store the current captain index
-DATA_FILE = Path("deployment_captain_data.json")
+DATA_FILE = Path("/app/data/deployment_captain_data.json")
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
@@ -23,10 +30,12 @@ logger = logging.getLogger(__name__)
 
 def load_captain_data():
     """Load the current captain index from file or initialize if not exists"""
+    logger.info(f"Loading captain data from {DATA_FILE}")
     if DATA_FILE.exists():
         with open(DATA_FILE, "r") as f:
             return json.load(f)
     else:
+        logger.info("Data file not found. Initializing new data.")
         # Start with the first team member
         initial_data = {"current_index": 0, "last_updated": datetime.datetime.now().isoformat()}
         save_captain_data(initial_data)
@@ -34,8 +43,13 @@ def load_captain_data():
 
 def save_captain_data(data):
     """Save the current captain index to file"""
-    with open(DATA_FILE, "w") as f:
-        json.dump(data, f)
+    try:
+        DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with open(DATA_FILE, "w") as f:
+            json.dump(data, f)
+        logger.info(f"Captain data saved to {DATA_FILE}")
+    except Exception as e:
+        logger.error(f"Error saving captain data to {DATA_FILE}: {e}")
 
 def get_next_captain():
     """Get the next captain in the rotation"""
@@ -92,7 +106,7 @@ def send_deployment_captain_reminder():
 
         # Send the message using the Webhook URL
         response = requests.post(
-            WEBHOOK_URL,
+            SLACK_WEBHOOK_URL,
             data=json.dumps(payload),
             headers={"Content-Type": "application/json"}
         )
